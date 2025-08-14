@@ -1,0 +1,51 @@
+-- Server Script in ServerScriptService
+
+local HITBOX_SIZE = Vector3.new(60, 60, 60)
+local WEAPON_NAMES = { "Knife", "Gun" } -- Add more weapon names if needed
+
+-- Check if the attacker is holding a valid weapon
+local function isHoldingAllowedWeapon(character)
+    local tool = character:FindFirstChildOfClass("Tool")
+    if tool then
+        for _, name in ipairs(WEAPON_NAMES) do
+            if tool.Name == name then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+game.Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function(character)
+        local humanoid = character:WaitForChild("Humanoid")
+        local root = character:WaitForChild("HumanoidRootPart")
+
+        -- Create visible light red hitbox
+        local hitbox = Instance.new("Part")
+        hitbox.Size = HITBOX_SIZE
+        hitbox.Transparency = 0 -- Not transparent
+        hitbox.Color = Color3.fromRGB(255, 150, 150) -- Light red
+        hitbox.CanCollide = false
+        hitbox.Massless = true
+        hitbox.Name = "PlayerHitbox"
+        hitbox.Parent = character
+
+        -- Attach hitbox to root
+        local weld = Instance.new("WeldConstraint")
+        weld.Part0 = hitbox
+        weld.Part1 = root
+        weld.Parent = hitbox
+
+        -- Detect hitbox touch
+        hitbox.Touched:Connect(function(hit)
+            local attacker = game.Players:GetPlayerFromCharacter(hit.Parent)
+            if attacker and attacker ~= player then
+                local attackerChar = attacker.Character
+                if attackerChar and isHoldingAllowedWeapon(attackerChar) then
+                    humanoid.Health = 0 -- Instant kill
+                end
+            end
+        end)
+    end)
+end)
